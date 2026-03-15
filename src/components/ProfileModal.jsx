@@ -1,6 +1,50 @@
+import { useState } from 'react';
 import { getPoints, getRank, getNextRank, getProgressToNext, getTotalHours, getStreak } from '../data';
 
 export default function ProfileModal({ member, onClose, onRemove }) {
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const [pin, setPin] = useState(['', '', '', '']);
+  const [pinError, setPinError] = useState(false);
+  const [shake, setShake] = useState(false);
+
+  const last4 = member.phone?.slice(-4) || '0000';
+
+  const handlePinChange = (index, value) => {
+    if (value.length > 1) value = value.slice(-1);
+    if (value && !/^\d$/.test(value)) return;
+
+    const newPin = [...pin];
+    newPin[index] = value;
+    setPin(newPin);
+    setPinError(false);
+
+    if (value && index < 3) {
+      document.getElementById(`remove-pin-${index + 1}`)?.focus();
+    }
+
+    if (newPin.every(d => d !== '')) {
+      const entered = newPin.join('');
+      if (entered === last4) {
+        onRemove(member.id);
+        onClose();
+      } else {
+        setPinError(true);
+        setShake(true);
+        setTimeout(() => setShake(false), 500);
+        setTimeout(() => {
+          setPin(['', '', '', '']);
+          document.getElementById('remove-pin-0')?.focus();
+        }, 800);
+      }
+    }
+  };
+
+  const handlePinKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !pin[index] && index > 0) {
+      document.getElementById(`remove-pin-${index - 1}`)?.focus();
+    }
+  };
+
   const points = getPoints(member);
   const rank = getRank(points);
   const nextRank = getNextRank(points);
@@ -104,12 +148,56 @@ export default function ProfileModal({ member, onClose, onRemove }) {
           </div>
         )}
 
-        <button
-          onClick={() => { onRemove(member.id); onClose(); }}
-          className="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl text-sm font-medium transition-all cursor-pointer border border-rose-500/20 hover:border-rose-500/40"
-        >
-          Remove Member
-        </button>
+        {!showRemoveConfirm ? (
+          <button
+            onClick={() => setShowRemoveConfirm(true)}
+            className="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl text-sm font-medium transition-all cursor-pointer border border-rose-500/20 hover:border-rose-500/40"
+          >
+            Remove Member
+          </button>
+        ) : (
+          <div className="bg-rose-500/5 border border-rose-500/20 rounded-xl p-4 animate-fade-in-up">
+            <p className="text-sm text-smoke-300 text-center mb-3">
+              Enter last 4 digits of phone to confirm
+            </p>
+            <div
+              className={`flex justify-center gap-3 mb-2 transition-transform ${shake ? 'animate-[shake_0.5s_ease-in-out]' : ''}`}
+              style={shake ? { animation: 'shake 0.4s ease-in-out' } : {}}
+            >
+              {pin.map((digit, i) => (
+                <input
+                  key={i}
+                  id={`remove-pin-${i}`}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={1}
+                  value={digit}
+                  onChange={e => handlePinChange(i, e.target.value)}
+                  onKeyDown={e => handlePinKeyDown(i, e)}
+                  autoFocus={i === 0}
+                  className={`w-12 h-14 text-center text-xl font-bold font-space rounded-xl border-2 bg-lounge-700 text-white focus:outline-none transition-all ${
+                    pinError
+                      ? 'border-rose-500 bg-rose-500/10'
+                      : digit
+                        ? 'border-rose-400 bg-rose-500/10'
+                        : 'border-lounge-600 focus:border-rose-400'
+                  }`}
+                />
+              ))}
+            </div>
+            {pinError && (
+              <p className="text-rose-400 text-xs font-medium text-center animate-fade-in-up">
+                Wrong digits. Try again!
+              </p>
+            )}
+            <button
+              onClick={() => { setShowRemoveConfirm(false); setPin(['', '', '', '']); setPinError(false); }}
+              className="w-full mt-3 py-2 text-smoke-400 hover:text-white text-xs font-medium cursor-pointer bg-transparent border-none transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

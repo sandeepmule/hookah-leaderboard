@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getPoints } from './data';
-import { subscribeToMembers, saveMember, addVisitToMember, removeMember, resetAllMembers } from './firebase';
+import { subscribeToMembers, saveMember, addVisitToMember, removeMember } from './firebase';
 import SmokeBackground from './components/SmokeBackground';
 import Header from './components/Header';
 import StatsBar from './components/StatsBar';
@@ -56,17 +56,11 @@ function App() {
     showToast('Member removed');
   };
 
-  const handleReset = async () => {
-    await resetAllMembers();
-    showToast('🔄 Leaderboard cleared!');
-  };
-
   return (
     <div className="relative min-h-screen">
       <SmokeBackground />
       <Header
         onAddMember={() => setShowAddMember(true)}
-        onReset={handleReset}
       />
 
       {loading ? (

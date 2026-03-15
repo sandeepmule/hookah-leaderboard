@@ -1,4 +1,4 @@
-export default function Header({ onAddMember, onReset }) {
+export default function Header({ onAddMember }) {
   return (
     <header className="relative z-10 pt-8 pb-6 px-4">
       <div className="max-w-4xl mx-auto text-center">
@@ -17,12 +17,6 @@ export default function Header({ onAddMember, onReset }) {
             className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-medium text-sm transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-lg shadow-purple-600/25"
           >
             + Add Member
-          </button>
-          <button
-            onClick={onReset}
-            className="px-5 py-2.5 bg-lounge-600 hover:bg-lounge-500 text-smoke-300 rounded-xl font-medium text-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
-          >
-            Reset Data
           </button>
         </div>
       </div>
