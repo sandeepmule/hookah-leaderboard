@@ -20,14 +20,9 @@ const SAMPLE_MEMBERS = [
 ];
 
 const LOUNGE_NAMES = [
-  'Cloud Nine Lounge',
-  'The Smoke Den',
-  'Maharaja Hookah',
-  'Purple Haze Austin',
-  'Arabian Nights ATX',
-  'Shisha Palace',
-  'Vibe Lounge 6th St',
-  'The Foggy Camel',
+  'Lava',
+  'Layali',
+  'Desert Kings',
 ];
 
 const AVATARS = ['🧔', '😎', '🤙', '💃', '🎯', '🔥', '🎭', '🦁', '🐺', '👨‍💻', '🧑‍🚀', '🥷', '🕶️', '🎸', '🏏'];
