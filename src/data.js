@@ -1,5 +1,3 @@
-const STORAGE_KEY = 'hookah-leaderboard-data';
-
 const RANKS = [
   { minPoints: 0, title: 'Rookie Puffer', emoji: '🌱', color: '#94a3b8' },
   { minPoints: 50, title: 'Cloud Apprentice', emoji: '☁️', color: '#2dd4bf' },
@@ -10,15 +8,6 @@ const RANKS = [
   { minPoints: 1000, title: 'Smoke God', emoji: '💨', color: '#ff6b6b' },
 ];
 
-const SAMPLE_MEMBERS = [
-  { id: '1', name: 'Rahul', avatar: '🧔', phone: '5121234567', visits: [] },
-  { id: '2', name: 'Arjun', avatar: '😎', phone: '5129876543', visits: [] },
-  { id: '3', name: 'Vikram', avatar: '🤙', phone: '5125551234', visits: [] },
-  { id: '4', name: 'Priya', avatar: '💃', phone: '5125559876', visits: [] },
-  { id: '5', name: 'Karthik', avatar: '🎯', phone: '5125554321', visits: [] },
-  { id: '6', name: 'Deepak', avatar: '🔥', phone: '5125558765', visits: [] },
-];
-
 const LOUNGE_NAMES = [
   'Lava',
   'Layali',
@@ -26,29 +15,6 @@ const LOUNGE_NAMES = [
 ];
 
 const AVATARS = ['🧔', '😎', '🤙', '💃', '🎯', '🔥', '🎭', '🦁', '🐺', '👨‍💻', '🧑‍🚀', '🥷', '🕶️', '🎸', '🏏'];
-
-function generateSampleVisits() {
-  const members = JSON.parse(JSON.stringify(SAMPLE_MEMBERS));
-  const now = Date.now();
-
-  members.forEach((member, idx) => {
-    const visitCount = Math.floor(Math.random() * 12) + 3;
-    for (let i = 0; i < visitCount; i++) {
-      const daysAgo = Math.floor(Math.random() * 60);
-      const duration = Math.floor(Math.random() * 180) + 30; // 30-210 minutes
-      const date = new Date(now - daysAgo * 86400000);
-      member.visits.push({
-        id: `${member.id}-${i}`,
-        lounge: LOUNGE_NAMES[Math.floor(Math.random() * LOUNGE_NAMES.length)],
-        date: date.toISOString(),
-        durationMinutes: duration,
-      });
-    }
-    member.visits.sort((a, b) => new Date(b.date) - new Date(a.date));
-  });
-
-  return members;
-}
 
 export function getPoints(member) {
   const visitPoints = member.visits.length * 15;
@@ -102,25 +68,6 @@ export function getStreak(member) {
     else break;
   }
   return streak;
-}
-
-export function loadData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  const data = generateSampleVisits();
-  saveData(data);
-  return data;
-}
-
-export function saveData(members) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
-}
-
-export function resetData() {
-  localStorage.removeItem(STORAGE_KEY);
-  return loadData();
 }
 
 export { RANKS, LOUNGE_NAMES, AVATARS };

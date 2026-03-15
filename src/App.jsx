@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
-import { loadData, saveData, resetData, getPoints } from './data';
+import { useState, useEffect, useCallback } from 'react';
+import { getPoints } from './data';
+import { subscribeToMembers, saveMember, addVisitToMember, removeMember, resetAllMembers } from './firebase';
 import SmokeBackground from './components/SmokeBackground';
 import Header from './components/Header';
 import StatsBar from './components/StatsBar';
@@ -9,11 +10,20 @@ import AddMemberModal from './components/AddMemberModal';
 import ProfileModal from './components/ProfileModal';
 
 function App() {
-  const [members, setMembers] = useState(() => loadData());
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [checkInTarget, setCheckInTarget] = useState(null);
   const [showAddMember, setShowAddMember] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
   const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToMembers((data) => {
+      setMembers(data);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const showToast = useCallback((message) => {
     setToast(message);
@@ -22,19 +32,13 @@ function App() {
 
   const sorted = [...members].sort((a, b) => getPoints(b) - getPoints(a));
 
-  const handleCheckIn = (visit) => {
-    const updated = members.map(m =>
-      m.id === checkInTarget.id
-        ? { ...m, visits: [visit, ...m.visits] }
-        : m
-    );
-    setMembers(updated);
-    saveData(updated);
-    setCheckInTarget(null);
+  const handleCheckIn = async (visit) => {
+    await addVisitToMember(checkInTarget.id, visit);
     showToast(`💨 ${checkInTarget.name} checked in at ${visit.lounge}!`);
+    setCheckInTarget(null);
   };
 
-  const handleAddMember = ({ name, avatar, phone }) => {
+  const handleAddMember = async ({ name, avatar, phone }) => {
     const newMember = {
       id: `member-${Date.now()}`,
       name,
@@ -42,24 +46,19 @@ function App() {
       phone,
       visits: [],
     };
-    const updated = [...members, newMember];
-    setMembers(updated);
-    saveData(updated);
+    await saveMember(newMember);
     setShowAddMember(false);
     showToast(`👥 ${name} joined the squad!`);
   };
 
-  const handleRemoveMember = (id) => {
-    const updated = members.filter(m => m.id !== id);
-    setMembers(updated);
-    saveData(updated);
+  const handleRemoveMember = async (id) => {
+    await removeMember(id);
     showToast('Member removed');
   };
 
-  const handleReset = () => {
-    const fresh = resetData();
-    setMembers(fresh);
-    showToast('🔄 Leaderboard reset with fresh data!');
+  const handleReset = async () => {
+    await resetAllMembers();
+    showToast('🔄 Leaderboard cleared!');
   };
 
   return (
@@ -69,37 +68,46 @@ function App() {
         onAddMember={() => setShowAddMember(true)}
         onReset={handleReset}
       />
-      <StatsBar members={members} />
 
-      <main className="relative z-10 max-w-4xl mx-auto px-4 pb-20">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold font-space text-white flex items-center gap-2">
-            🏆 Rankings
-          </h2>
-          <div className="text-sm text-smoke-400">
-            Sorted by points
-          </div>
+      {loading ? (
+        <div className="relative z-10 flex flex-col items-center justify-center py-20">
+          <div className="text-6xl mb-4 animate-float">💨</div>
+          <p className="text-smoke-400 text-lg">Loading leaderboard...</p>
         </div>
+      ) : (
+        <>
+          <StatsBar members={members} />
+          <main className="relative z-10 max-w-4xl mx-auto px-4 pb-20">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold font-space text-white flex items-center gap-2">
+                🏆 Rankings
+              </h2>
+              <div className="text-sm text-smoke-400">
+                Sorted by points • Live sync
+              </div>
+            </div>
 
-        <div className="space-y-3">
-          {sorted.map((member, index) => (
-            <LeaderboardCard
-              key={member.id}
-              member={member}
-              index={index}
-              onCheckIn={setCheckInTarget}
-              onViewProfile={setProfileTarget}
-            />
-          ))}
-        </div>
+            <div className="space-y-3">
+              {sorted.map((member, index) => (
+                <LeaderboardCard
+                  key={member.id}
+                  member={member}
+                  index={index}
+                  onCheckIn={setCheckInTarget}
+                  onViewProfile={setProfileTarget}
+                />
+              ))}
+            </div>
 
-        {members.length === 0 && (
-          <div className="text-center py-20">
-            <div className="text-6xl mb-4">💨</div>
-            <p className="text-smoke-400 text-lg">No members yet. Add your squad!</p>
-          </div>
-        )}
-      </main>
+            {members.length === 0 && (
+              <div className="text-center py-20">
+                <div className="text-6xl mb-4">💨</div>
+                <p className="text-smoke-400 text-lg">No members yet. Add your squad!</p>
+              </div>
+            )}
+          </main>
+        </>
+      )}
 
       {checkInTarget && (
         <CheckInModal
